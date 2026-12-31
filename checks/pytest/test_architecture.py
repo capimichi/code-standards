@@ -29,7 +29,9 @@ FORBIDDEN_EDGES = {
     "factory": {"repository", "client", "manager", "service"},
     "generator": {"repository", "client", "manager", "service"},
     "helper": {"repository", "client", "manager", "service"},
-    "service": {"controller", "command", "task"},
+    # service -> task is allowed: the service imports the task module to
+    # enqueue it (.delay() / .apply_async()), as entrypoints.md requires.
+    "service": {"controller", "command"},
 }
 
 

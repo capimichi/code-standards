@@ -75,7 +75,10 @@ Two variants:
 - or the controller calls `service.publish(input)` and the service decides,
   from its rules, whether it is cheap enough to run inline or to enqueue.
 
-Either way the controller never touches `.delay()`.
+Either way the controller never touches `.delay()`. In Python the service
+therefore imports the task module (inside the method, to avoid import cycles)
+to call `.delay()` / `.apply_async()`; that outbound import is expected and is
+not a backward layer dependency. The service never calls the task's `run()`.
 
 ## Known violations & context (reference repos)
 

@@ -19,7 +19,7 @@ method of the service.
 | Private steps | Helpers of the same service (`_create`, `_generate_variants`, `_notify_published`). A private step alone is not a use case unless it makes sense on its own (`regenerate_images(painting_id)` can be public) |
 | Shared step | If a step serves another service or entity, extract it into an injected collaborator (`ImageService`), do not make the step public "to reuse it" |
 | Dependencies | Repository, client, mapper, factory, generator, manager, collaborators via constructor DI. Collaborators allowed if the injection graph is **acyclic** |
-| Who calls it | Controller, command, task, UI (React). Never entities, mappers, factories, other entry points |
+| Who calls it | Controller, command, task, UI (React). Never entities, mappers, factories, other entry points. It may import a task module to enqueue it (`.delay()` / `.apply_async()`), never to call `run()` |
 | Return | Entity, or a domain result model when the output needs more than the entity. Never the response model of a specific caller |
 | Transactions | The service owns them via `DatabaseManager.transaction()` (see repository.md) |
 | Never inside | FastAPI/Click/React/HTTP details, SQL, formatting for the UI, env reads (injected via config) |

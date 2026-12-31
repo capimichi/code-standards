@@ -39,8 +39,8 @@ namespace/
 
   | Module | May import |
   |---|---|
-  | `controller`, `command`, `task` | `service`, `model`, `mapper` |
-  | `service` | `repository`, `client`, `mapper`, `factory`, `generator`, `manager`, `entity`, `model`, `helper`, `config` |
+  | `controller`, `command`, `task` | `service`, `model`, `mapper`; `task` also `container` inside the wrapper (separate process) |
+  | `service` | `repository`, `client`, `mapper`, `factory`, `generator`, `manager`, `entity`, `model`, `helper`, `config`, `task` (only to enqueue: `.delay()` / `.apply_async()`, never `run()`) |
   | `repository` | `entity`, `manager` (DatabaseManager), `helper` |
   | `client` | `model/client`, `helper`, `config` |
   | `mapper` | `entity`, `model`, `helper`, `mapper` |
