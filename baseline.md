@@ -67,6 +67,19 @@ findings: `memi-core.php` (monolith), `functions.php` (390 lines of inline
 CSS), `PaintingDetailPage.tsx` (436 lines in one component) and
 `scripts/prerender.js` (846 lines; the largest file in the frontend).
 
+## Dead code
+
+- **frontend (knip)**: 8 unused files (`LazyImage`, `NewsletterForm`,
+  `NewsletterSection`, `ProductsGrid`, `useProductsQuery`,
+  `types/painting/PaintingIndex`, `utils/fileUtils`, `utils/imageUtil`),
+  2 unused `@types` deps, unused exports (`contactForm7Endpoint`,
+  `supportedLanguages`, `LEGAL_SLUG`, several `seoUtils`), 1 duplicate export
+  (`LegalPage`). Verify components against `scripts/prerender.js` before
+  deleting: knip does not follow the build scripts.
+- **python-boilerplate (vulture, 80)**: no findings at 80 %; at 60 % many
+  framework-called names (`root`, `health_check`, Pydantic fields) that are
+  not dead.
+
 ## Suggested initial thresholds (ratchet)
 
 | Metric | Threshold | Rationale |

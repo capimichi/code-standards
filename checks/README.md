@@ -10,6 +10,7 @@ templates: adjust package/module names to the repo.
 | `dependency-cruiser/` | React/TS | forbidden imports between layers, no fetch outside clients (rules 3, 6, 11) |
 | `ast-grep/` | any | forbidden constructs: `fetch` outside `clients/`, `os.environ`/`import.meta.env` outside the composition root (rules 1, 3) |
 | `jscpd/` | any | duplicated code blocks (quality gate, ratchet) |
+| `tools/` | all | per-language menu: dead code, duplication, size, boundaries (which tool for which finding) |
 | `php/` | WordPress | `$wpdb` only in repositories, `wp_remote_*`/`wp_mail` only in clients, hook registrations not duplicated |
 
 The first measurement is in [../baseline.md](../baseline.md).
