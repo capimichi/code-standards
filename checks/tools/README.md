@@ -1,6 +1,6 @@
 # Tools per kind of finding
 
-Which tool finds what, per language. "Automatic" = runnable in CI; "review" =
+Which tool finds what, per language. "Automatic" = runnable by a check (hook or manual full run); "review" =
 needs the LLM checklist, tools only point at the area.
 
 ## Summary: what each tool actually catches
@@ -85,14 +85,21 @@ scripts count as dead.
   mutation testing (mutmut, Stryker, cargo-mutants) as periodic metrics,
   review with a scenario.
 
-## Suggested CI layout
+## Suggested gate layout (local hooks, no hosted CI assumed)
 
-| Stage | Tools | Fails the build? |
+| Stage | Tools | Fails the gate? |
 |---|---|---|
-| lint | ruff / eslint / golangci-lint / clippy / phpcs | yes |
-| types | mypy / tsc / phpstan | yes |
-| boundaries | import-linter / dependency-cruiser / depguard / deptrac | yes |
-| dead code | knip / vulture / unused | warn first, then yes with baseline |
-| complexity | lizard / eslint / phpmd | warn → yes with ratchet |
-| duplication | jscpd | warn → yes with ratchet (3 %) |
-| tests | unit + architecture + (periodic) mutation | yes |
+| pre-commit · lint/format | ruff / eslint / golangci-lint / clippy / phpcs (staged files) | yes |
+| pre-commit · secrets | betterleaks / gitleaks (staged files) | yes |
+| pre-commit · forbidden constructs | ast-grep, boundary greps (staged files) | yes |
+| pre-push · types | mypy / tsc / phpstan | yes |
+| pre-push · boundaries | import-linter / dependency-cruiser / depguard / deptrac | yes |
+| pre-push · tests | unit + architecture | yes |
+| pre-push · dead code | knip / vulture / unused | warn first, then yes with baseline |
+| pre-push · complexity | lizard / eslint / phpmd | warn → yes with ratchet |
+| pre-push · duplication | jscpd | warn → yes with ratchet (3 %) |
+| full run (manual, periodic) | everything above + mutation tests | yes |
+
+The full run is a single command in the repo (a `make check` target or
+`pre-commit run --all-files`); any external runner can call it, but none is
+required.

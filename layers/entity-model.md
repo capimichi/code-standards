@@ -13,7 +13,9 @@
     service;
   - `model/service/` — results returned by a service when the output needs
     more than the entity (aggregates, computed fields, combined sources);
-  - any other support data class.
+  - any other support data object is a Pydantic model in Python too (no
+    dataclasses; config objects are Pydantic as well, see
+    `config-container.md`).
 
 ## Rules
 
@@ -82,8 +84,9 @@ def get_painting(self, pid: int) -> PaintingResponse: ...
 
 - **boilerplate** — `namespace/entity/example_entity.py` (dataclass, anemic)
   and `namespace/model/example_model.py` (Pydantic) coexist. ✅ The shape is
-  right. `model/` is flat: split into `api/`, `client/`, `service/` only when
-  more than a couple of models exist.
+  right; the entity should become a Pydantic model too (no dataclasses).
+  `model/` is flat: split into `api/`, `client/`, `service/` only when more
+  than a couple of models exist.
 - **boilerplate** — `namespace/entity/example_entity.py:907-913`: `id:
   Optional[int]` with `field(default=None)`: fine for an in-memory placeholder,
   with a real ORM the id is managed by the DB.

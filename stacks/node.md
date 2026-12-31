@@ -123,4 +123,4 @@ clients stay clients; nothing becomes a repository without a database.
   or client.
 - a `no-restricted-imports` ESLint rule for `src/repository/*` from
   controller/service code.
-- `knip` in CI.
+- `knip` in the pre-push gate.

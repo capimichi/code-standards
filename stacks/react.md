@@ -127,4 +127,4 @@ src/
 - ESLint: `complexity`, `max-lines`, `max-depth`, `max-params`,
   `no-restricted-imports` for layer boundaries, `no-restricted-globals` for
   `fetch` outside clients.
-- `tsc --noEmit` in CI with `strict: true` (already on).
+- `tsc --noEmit` in the pre-push gate with `strict: true` (already on).

@@ -4,16 +4,17 @@
 
 | Rule | Value |
 |---|---|
-| What it is | Dataclasses (or typed objects) grouped by area (`ApiConfig`, `CeleryConfig`, `DatabaseConfig`), with defaults centralized |
+| What it is | Typed config objects grouped by area (`ApiConfig`, `CeleryConfig`, `DatabaseConfig`), with defaults centralized. In Python these are Pydantic models (see `stacks/python.md`), never dataclasses |
 | Who reads env | Only the composition root (container / `servicesContext.tsx` / plugin main file). Nowhere else: no `os.environ`, no `import.meta.env`, no `getenv` scattered in services, clients, repositories |
 | How it travels | Built at the root from env, injected (whole object or fields) into whoever needs it |
 | Secrets | Never logged, never in code; read from env at the root |
 | Validation | Fail at startup if a required variable is missing, naming the variable |
 
 ```python
-# config/celery_config.py — a dataclass, no env reads inside
-@dataclass
-class CeleryConfig:
+# config/celery_config.py — a Pydantic model, no env reads inside
+from pydantic import BaseModel
+
+class CeleryConfig(BaseModel):
     broker_url: str = "redis://localhost:6379/0"
     timezone: str = "UTC"
 ```
@@ -24,6 +25,10 @@ celery_config = CeleryConfig(
     broker_url=os.environ.get("CELERY_BROKER_URL", "redis://localhost:6379/0"),
 )
 ```
+
+A `pydantic-settings` `BaseSettings` subclass is fine too, provided it is
+instantiated only in the composition root: it declares the env variable names
+and validates them at startup, and nobody else reads env.
 
 ## Composition root
 

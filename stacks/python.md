@@ -25,7 +25,7 @@ namespace/
     api/                  # request/response Pydantic models
     client/               # protocol records (optional: can live near the client)
     service/              # service results
-  config/                 # dataclasses populated by the container
+  config/                 # Pydantic models populated by the container
   container/              # composition root
 ```
 
@@ -50,12 +50,19 @@ namespace/
   Forbidden in particular: `service → controller`; `repository → client`;
   `mapper → repository | client`; `client → entity`.
 
-### Models and Pydantic
+### Models, config and Pydantic
 
-- Pydantic models are the **boundary**: request bodies, response models,
-  settings. Internally use dataclasses or ORM entities.
-- `model_config = ConfigDict(frozen=True)` for value objects is good practice
-  but not mandatory.
+- Do not use `dataclasses`. Pydantic models play every data role:
+  - `model/api/`, `model/client/`, `model/service/` — request bodies, response
+    models, records, service results;
+  - `config/` — config objects (`ApiConfig`, `CeleryConfig`, `DatabaseConfig`),
+    built by the composition root, never reading env themselves.
+  `pydantic-settings` (`BaseSettings`) is allowed for config if instantiated
+  only in the composition root; it declares env names and validates at startup.
+- Entities stay as ORM rows (SQLAlchemy models); projects without an ORM (e.g.
+  Click/CLI tools) use Pydantic for entities too.
+- `model_config = ConfigDict(frozen=True)` for value objects and config is good
+  practice but not mandatory.
 
 ### DatabaseManager
 
@@ -94,7 +101,7 @@ class DatabaseManager:
 |---|---|---|---|
 | DI | `injector` (current boilerplate) or explicit `build_container()` | `dependency-injector`, manual | Small graphs do not need a framework; keep one style per project |
 | CLI | **Click** | `typer` (typed args), `argparse` for trivial tools | Click is the house standard; Typer optional where type hints are wanted |
-| Models/validation | Pydantic v2 | dataclasses + manual validation | boundary validation only |
+| Models/validation | Pydantic v2 (models, config, no dataclasses) | — | one data style across the project |
 | HTTP (clients) | `httpx` or `requests` | `aiohttp` if async | confined to `client/` |
 | DB (repository) | SQLAlchemy 2 + Alembic | `databases`, raw driver | entities = ORM rows |
 | Async tasks | Celery | arq / dramatiq | task = thin adapter |

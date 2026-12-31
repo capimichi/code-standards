@@ -25,8 +25,21 @@ The first measurement is in [../baseline.md](../baseline.md).
    one rule at a time as violations get fixed.
 4. **Lower the thresholds** whenever a module improves.
 
-CI exit code: architecture and forbidden-construct checks fail the build; size
+Exit code: architecture and forbidden-construct checks fail the gate; size
 and duplication checks start as warnings, become errors after the baseline.
+
+## Where the checks run
+
+No hosted CI is assumed. Checks run locally in three stages:
+
+| Stage | Runs | Depth |
+|---|---|---|
+| pre-commit | fast checks on staged files (lint, secrets, ast-grep, boundary greps) | changed files |
+| pre-push | moderate checks (architecture tests, types, dead code, size, duplication) | full repo, ratcheted |
+| full run | everything, invoked by hand (e.g. `pre-commit run --all-files`, `make check`) before a release or periodically | full repo |
+
+Any external runner (GitLab CI, Jenkins, a server cron) can call the same full
+run command; nothing in the checks depends on GitHub Actions.
 
 ## Tools
 

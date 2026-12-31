@@ -21,7 +21,7 @@ state, normalization (trim, slug), fields derived at birth, invariants.
 | Who calls it | Services only |
 | Dependencies | Injectable, but pure (no I/O). May use helpers |
 | Never inside | Repository/saving, client calls, checks that need the DB (e.g. "email already exists" is a service decision) |
-| When NOT to use it | When the constructor/dataclass suffices. No factory for the sake of it |
+| When NOT to use it | When the constructor or the data model itself suffices. No factory for the sake of it |
 
 ```python
 # factory/orders/order_factory.py

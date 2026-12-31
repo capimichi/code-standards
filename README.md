@@ -15,7 +15,7 @@ reference repos (`python-boilerplate`, `memispaintings-frontend`,
 
 ## Golden rule
 
-Every rule states **how it is verified**: *automatic* (tool/CI) or *judgement*
+Every rule states **how it is verified**: *automatic* (tool/gate) or *judgement*
 (review checklist for humans/LLM). If it can be verified by machine, the check
 lives in `checks/`; the document only explains the why.
 

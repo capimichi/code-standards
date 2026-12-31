@@ -24,7 +24,7 @@ is a factory or a service step.
 1. Does the object already exist in another shape? → **mapper**.
 2. Am I giving domain meaning to raw fields (initial status, default quantity,
    computed total, creation invariants)? → **factory**.
-3. Does the constructor/dataclass suffice? → neither.
+3. Does the constructor or the data model itself suffice? → neither.
 
 ## Examples
 

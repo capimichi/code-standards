@@ -30,7 +30,7 @@ entry         controller/   command/   task/   (UI: pages/, components/ + querie
 | `manager/` | infrastructure (Db, Cache, Asset), no domain | service, repo, entry point (technical things) | config | domain rules |
 | `controller/` | validate → map → one service → map response | router | the service | logic, repo, client |
 | `command/`, `task/` | thin entry points like the controller | runner / Celery | the service | logic, repo |
-| `config/` | dataclass per area, populated by the composition root | container | — | scattered env reads |
+| `config/` | typed config object per area (Pydantic in Python), populated by the composition root | container | — | scattered env reads |
 | `container/` | the single place that builds the object graph per entry point | entry point | — | — |
 
 ## Call flow (short version)

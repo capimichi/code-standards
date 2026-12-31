@@ -70,7 +70,7 @@ becomes an explicit, documented exception in the PR (never silent).
 
 - Do not create an abstraction (interface, factory, layer) for a single
   implementer, unless it exists to allow a test fake.
-- Does the constructor or dataclass suffice? Then no factory.
+- Does the constructor or the data model itself suffice? Then no factory.
 - A generic pure function goes in `helper/`, not in a new folder.
 - A service that only forwards without adding rules is a facade: allowed only
   if everyone uses it and nobody calls the underlying client/repo directly.
@@ -86,5 +86,5 @@ becomes an explicit, documented exception in the PR (never silent).
 | 4 repository | architecture test (client imports inside repositories) |
 | 9 acyclic | architecture test on the import graph |
 | 11 pure mappers | architecture test (repo/client imports inside mappers) |
-| 12 sizes | lizard / radon / eslint complexity in CI |
+| 12 sizes | lizard / radon / eslint complexity in the size gate |
 | 2, 5, 6, 7, 8, 10 | review checklist (judgement) |

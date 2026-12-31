@@ -51,5 +51,5 @@ phpmd web/app/plugins text codesize
 ## Suggested adoption sequence
 
 1. Run without thresholds and record the 95th percentile per metric.
-2. Set the CI threshold ~10 % above that percentile (never fail on legacy).
+2. Set the threshold ~10 % above that percentile (never fail on legacy).
 3. Add a ratchet file (`var/thresholds.json`) and lower it on each clean-up PR.

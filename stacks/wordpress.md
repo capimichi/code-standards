@@ -126,7 +126,7 @@ plugin-name/
 
 - PHP_CodeSniffer with WordPress/PSR-12 and a custom sniff list;
   `phpstan` (or larastan-like) level ≥ 5 with a baseline.
-- Grep-based CI check: `$wpdb` only in `class-*-repository.php`/`database`;
+- Grep-based boundary check (pre-commit script): `$wpdb` only in `class-*-repository.php`/`database`;
   `wp_remote_*`/`wp_mail` only in `class-*-client.php`.
 - jscpd for duplicated PHP blocks (e.g. duplicated hook registrations).
 - PHPMessDetector (`ExcessiveClassLength`, `Complexity`, `CyclomaticComplexity`)

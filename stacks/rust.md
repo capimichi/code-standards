@@ -127,7 +127,7 @@ No Rust reference repo yet. Keep the binary crate thin and put the logic in
 
 ## Checks to enable
 
-- clippy pedantic in CI (`too_many_lines`, `too_many_arguments`,
+- clippy pedantic in the pre-push gate (`too_many_lines`, `too_many_arguments`,
   `cognitive_complexity`) with ratchet thresholds;
 - `cargo-modules dependencies --max-depth 2` to spot layer crossings;
 - a test walking `use` statements (or `cargo-modules`) asserting no

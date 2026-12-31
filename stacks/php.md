@@ -105,6 +105,6 @@ Controller, command and job resolve services by constructor injection.
 
 - Deptrac: `Controller -> Service -> Repository/Client`, `Mapper` pure,
   no `Service -> Controller`.
-- PHPStan in CI with `deadCode` rules.
+- PHPStan in the pre-push gate with `deadCode` rules.
 - phpcs with PSR-12.
 - phpmd `codesize` with ratchet thresholds.
