@@ -1,9 +1,13 @@
 {
   "$schema": "https://raw.githubusercontent.com/kucherenko/jscpd/master/packages/jscpd/schema.json",
-  "threshold": 5,
+  "threshold": 3,
   "minTokens": 70,
   "minLines": 6,
-  "reporters": ["console", "json", "html"],
+  "reporters": [
+    "console",
+    "json",
+    "html"
+  ],
   "output": "var/jscpd-report",
   "ignore": [
     "**/node_modules/**",
@@ -13,9 +17,19 @@
     "**/vendor/**",
     "**/var/**",
     "**/public/locales/**",
-    "**/public/paintings/**"
+    "**/public/paintings/**",
+    "**/.playwright-mcp/**",
+    "**/package-lock.json",
+    "**/composer.lock",
+    "**/fonts.css"
   ],
-  "format": ["typescript", "tsx", "python", "php", "javascript"],
+  "format": [
+    "typescript",
+    "tsx",
+    "python",
+    "php",
+    "javascript"
+  ],
   "absolute": true,
   "gitignore": true
 }

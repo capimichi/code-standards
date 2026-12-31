@@ -43,6 +43,7 @@ lives in `checks/`; the document only explains the why.
 | [stacks/php.md](stacks/php.md) | PHP (plain, Laravel, Symfony) |
 | [stacks/_template.md](stacks/_template.md) | Template and criteria for adding a new stack |
 | [checks/README.md](checks/README.md) | Automated checks and how to enable them |
+| [baseline.md](baseline.md) | First measurement of the three reference repos (jscpd, lizard) and initial thresholds |
 
 ## Document conventions
 

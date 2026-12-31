@@ -12,6 +12,8 @@ templates: adjust package/module names to the repo.
 | `jscpd/` | any | duplicated code blocks (quality gate, ratchet) |
 | `php/` | WordPress | `$wpdb` only in repositories, `wp_remote_*`/`wp_mail` only in clients, hook registrations not duplicated |
 
+The first measurement is in [../baseline.md](../baseline.md).
+
 ## Order of adoption (ratchet)
 
 1. **Measure first** — run jscpd / lizard / radon / phpmd without failing the
