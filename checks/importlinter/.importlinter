@@ -1,0 +1,76 @@
+# import-linter configuration — copy to project root as `.importlinter`
+# Docs: https://import-linter.readthedocs.io/
+# Adjust the root package (`namespace`) to the project.
+
+[importlinter]
+root_packages =
+    namespace
+
+# Entry points may import service and boundary models/mappers;
+# the service is below them; repositories and clients are below the service.
+# Higher layers may import lower layers, never the reverse.
+[importlinter:contract:layer-order]
+name = Layer order
+type = layers
+layers =
+    namespace.controller | namespace.command | namespace.task
+    namespace.service
+    namespace.repository | namespace.client
+    namespace.manager
+    namespace.entity | namespace.model | namespace.helper | namespace.config
+
+# Mappers are pure: they sit beside every layer but depend on none of them.
+[importlinter:contract:mappers-pure]
+name = Mappers do not depend on repository or client
+type = forbidden
+source_modules =
+    namespace.mapper
+forbidden_modules =
+    namespace.repository
+    namespace.client
+    namespace.manager
+
+# Repository never talks to network clients or service code.
+[importlinter:contract:repository-isolated]
+name = Repository is independent from client and service
+type = forbidden
+source_modules =
+    namespace.repository
+forbidden_modules =
+    namespace.client
+    namespace.service
+
+# Client never knows entities or repositories.
+[importlinter:contract:client-isolated]
+name = Client is independent from domain internals
+type = forbidden
+source_modules =
+    namespace.client
+forbidden_modules =
+    namespace.entity
+    namespace.repository
+    namespace.service
+
+# Factory/generator/helper are pure leaves.
+[importlinter:contract:pure-leaves]
+name = Factories, generators, helpers do not do I/O
+type = forbidden
+source_modules =
+    namespace.factory
+    namespace.generator
+    namespace.helper
+forbidden_modules =
+    namespace.repository
+    namespace.client
+    namespace.manager
+
+# No backward calls from the domain to the entry points.
+[importlinter:contract:no-back-calls]
+name = Service does not import entry points
+type = forbidden
+source_modules =
+    namespace.service
+forbidden_modules =
+    namespace.controller
+    namespace.command
+    namespace.task

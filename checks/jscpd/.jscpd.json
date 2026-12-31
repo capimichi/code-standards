@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/kucherenko/jscpd/master/packages/jscpd/schema.json",
+  "threshold": 5,
+  "minTokens": 70,
+  "minLines": 6,
+  "reporters": ["console", "json", "html"],
+  "output": "var/jscpd-report",
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.venv/**",
+    "**/__pycache__/**",
+    "**/vendor/**",
+    "**/var/**",
+    "**/public/locales/**",
+    "**/public/paintings/**"
+  ],
+  "format": ["typescript", "tsx", "python", "php", "javascript"],
+  "absolute": true,
+  "gitignore": true
+}

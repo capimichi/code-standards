@@ -1,0 +1,153 @@
+# ast-grep rules — copy under `sgconfig.yml` + `rules/` folder.
+# Run: ast-grep scan
+# Documentation: https://ast-grep.github.io/
+
+# ---------------------------------------------------------------------------
+# JS/TS
+# ---------------------------------------------------------------------------
+id: fetch-outside-clients
+language: typescript
+severity: error
+message: >
+  fetch() is allowed only inside src/clients/. Move the call into a client
+  (constitution rule 6).
+rule:
+  pattern: fetch($$$ARGS)
+files:
+  - "src/**/*.ts"
+  - "src/**/*.tsx"
+ignores:
+  - "src/clients/**"
+
+---
+id: import-meta-env-outside-provider
+language: typescript
+severity: error
+message: >
+  import.meta.env is read only in the composition root (servicesContext / config
+  module). Inject config instead (constitution rule 3).
+rule:
+  pattern: import.meta.env.$VAR
+files:
+  - "src/**/*.ts"
+  - "src/**/*.tsx"
+ignores:
+  - "src/servicesContext.tsx"
+  - "src/config.ts"
+
+---
+id: new-client-outside-provider
+language: typescript
+severity: error
+message: >
+  Clients are built only in servicesContext.tsx. Receive the client/service
+  via useServices() (constitution rule 1).
+rule:
+  pattern: new $CLASS($$$ARGS)
+  inside:
+    kind: function_declaration
+    stopBy: end
+constraints:
+  CLASS:
+    regex: "Client$"
+files:
+  - "src/**/*.ts"
+  - "src/**/*.tsx"
+ignores:
+  - "src/servicesContext.tsx"
+
+---
+id: intl-number-format-outside-presentation
+language: typescript
+severity: warning
+message: >
+  Currency/number formatting belongs to presentation or a mapper, not to
+  clients or services (constitution rule 6).
+rule:
+  pattern: new Intl.$FORMAT($$$ARGS)
+files:
+  - "src/clients/**/*.ts"
+  - "src/services/**/*.ts"
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+---
+id: environ-outside-container
+language: python
+severity: error
+message: >
+  os.environ is read only in container/ (composition root). Pass config via
+  constructor injection (constitution rule 3).
+rule:
+  any:
+    - pattern: os.environ
+    - pattern: os.getenv($$$ARGS)
+files:
+  - "namespace/**/*.py"
+ignores:
+  - "namespace/container/**"
+
+---
+id: requests-outside-client
+language: python
+severity: error
+message: >
+  HTTP calls belong in client/ only.
+rule:
+  any:
+    - pattern: requests.$METHOD($$$ARGS)
+    - pattern: httpx.$METHOD($$$ARGS)
+files:
+  - "namespace/**/*.py"
+ignores:
+  - "namespace/client/**"
+
+---
+id: commit-outside-service
+language: python
+severity: error
+message: >
+  Commits/rollbacks happen only through DatabaseManager.transaction() in the
+  service layer; repositories never commit (constitution rule 4).
+rule:
+  any:
+    - pattern: $SESSION.commit()
+    - pattern: $SESSION.rollback()
+files:
+  - "namespace/repository/**/*.py"
+  - "namespace/client/**/*.py"
+  - "namespace/mapper/**/*.py"
+
+# ---------------------------------------------------------------------------
+# PHP (WordPress)
+# ---------------------------------------------------------------------------
+---
+id: wpdb-outside-repository
+language: php
+severity: error
+message: >
+  $wpdb is allowed only in repository/database classes.
+rule:
+  pattern: $wpdb
+files:
+  - "web/app/plugins/**/*.php"
+ignores:
+  - "**/class-*-repository.php"
+  - "**/class-database.php"
+
+---
+id: wp-remote-outside-client
+language: php
+severity: error
+message: >
+  wp_remote_* / wp_mail belong in a client class (class-*-client.php).
+rule:
+  any:
+    - pattern: wp_remote_post($$$ARGS)
+    - pattern: wp_remote_get($$$ARGS)
+    - pattern: wp_mail($$$ARGS)
+files:
+  - "web/app/plugins/**/*.php"
+ignores:
+  - "**/class-*-client.php"
