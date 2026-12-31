@@ -32,7 +32,7 @@ celery_config = CeleryConfig(
 | How many | One per entry point — and entries sharing the same object graph share the same root definition (single root module for the app) |
 | What it does | Reads env, builds config, constructs managers/clients/repositories/mappers/factories, binds what is injectable, wires services with their collaborators, exposes entry points' dependencies |
 | Who uses it | Entry points only (`api.py`, `cli.py`, `worker.py`; `main.tsx`/`App.tsx` via `ServicesProvider`) |
-| Service locator | Allowed only where construction is impossible at the top: Celery task wrapper (separate process), WordPress hook callbacks. Never as a pattern inside services/repositories |
+| Service locator | Allowed only where the framework owns `main`: a Celery task wrapper (separate process) and WordPress hook callbacks are entry points of their own, so reading the root once at the first line of the top-level function is their composition root. The resolved object is then passed as an argument or captured, never re-resolved inside services, loops or helpers. Never a pattern inside services/repositories |
 | Never inside | Business logic; tests shouldn't need it (they construct explicitly) |
 
 ```python

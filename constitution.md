@@ -5,9 +5,16 @@ becomes an explicit, documented exception in the PR (never silent).
 
 ## Rules
 
-1. **One composition root per entry point.** Only `container/` (Python),
-   `servicesContext.tsx` (React), the main plugin file (WordPress) construct
-   dependencies. No `new` of service/client/repository/mapper anywhere else.
+1. **One composition root per entry point / process.** Only `container/`
+   (Python), `servicesContext.tsx` (React), the main plugin file (WordPress)
+   construct dependencies. No `new` of service/client/repository/mapper
+   anywhere else. Processes that are not ours (a Celery worker, a WordPress
+   hook) are entry points of their own: the framework calls their top-level
+   function, so that function is where the root is read — once, first line —
+   and the resolved object is passed as an argument or captured, never
+   re-resolved inside services or loops. In WordPress the default is capturing
+   services in the hook closure at bootstrap; a single `get` in the callback
+   is allowed only for state that exists at runtime (order, session, user).
    *(verification: grep + code review)*
 
 2. **Business logic lives in `service/`.** Controllers, commands, tasks, UI

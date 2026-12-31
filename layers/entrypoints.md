@@ -45,7 +45,10 @@ class ExampleCommand(AbstractCommand):
 ## Task (background / Celery)
 
 - The task is only an adapter: resolves dependencies from the composition
-  root (the worker is another process) and delegates to **one** service method.
+  root (the worker is another process, so the task wrapper is the entry point
+  of that process and the `container.get` at its first line is its composition
+  root) and delegates to **one** service method. The resolved object is used
+  there and passed as an argument, not re-resolved.
 - No business logic, no repository, no client calls, no retry policy beyond
   what Celery config declares.
 - Return value: a plain serializable dict/JSON of the result (task result), not

@@ -41,6 +41,23 @@ plugin-name/
 
 - **Main file registers, classes decide.** A hook callback in the main file is
   at most 1–3 lines: read input, call a service, return.
+- **Wiring hooks.** The bootstrap builds the services once and the closure
+  captures them (preferred):
+
+  ```php
+  $services = memi_services();                 // composition root, once
+  add_action('save_post', function ($post_id) use ($services) {
+      $services->paintings->on_save($post_id); // captured, not re-resolved
+  });
+  ```
+
+  A `memi_services()->paintings` call inside the callback is allowed only when
+  the service depends on state that exists at runtime (current order, cart
+  session, current user) or when building it at bootstrap would be too costly
+  or would create an init cycle. Then: **one resolution at the first line,
+  passed as an argument**; never inside the service, a loop or a helper.
+  `memi-core.php` today is not this exception: it runs the logic inline in the
+  hook instead of resolving and delegating.
 - **No `$wpdb` outside repositories**; no `wp_remote_*`/`wp_mail` outside
   clients; no `update_post_meta` scattered in templates.
 - **Views are templates**: no queries, no business decisions, only escape and
