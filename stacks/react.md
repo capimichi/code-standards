@@ -103,6 +103,24 @@ src/
   ad-hoc parsing: treat them as small entry points with a shared `lib/`
   (read/parse once, languages once).
 
+## Tooling choices
+
+| Concern | Choice | Alternative | Why |
+|---|---|---|---|
+| DI | `servicesContext.tsx` (manual construction) | — | graph is small; no DI library in the frontend |
+| Reads | React Query (`queries/`) | — | cache, loading/error states out of the box |
+| Routing | react-router | — | — |
+| Validation | none / small guard functions in mappers | zod | add zod only when forms validate complex input |
+| Client HTTP | native `fetch` wrapped in `clients/` | axios | no extra dependency for simple REST |
+| Errors | custom `HttpClientError` class | — | one error type across clients |
+| Forms | native state (current) | react-hook-form | only if forms multiply |
+| Tests | vitest + testing-library | jest | fast, Vite-native |
+| Test fakes | MSW (mock service worker) | hand-written fake clients | fake at the client boundary, never inside components |
+| Boundaries | dependency-cruiser + eslint `no-restricted-imports` | eslint-plugin-boundaries | checks/dependency-cruiser |
+| Dead code | knip | — | case 4 |
+| Size | eslint `complexity`/`max-lines` | — | ratchet |
+| Duplication | jscpd | — | transitive language lists, repeated forms |
+
 ## Checks to enable
 
 - `dependency-cruiser` with forbidden rules (see `checks/dependency-cruiser/`).

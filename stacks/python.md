@@ -88,6 +88,24 @@ class DatabaseManager:
 - Files `snake_case.py`; classes `CapWords`; role suffixes: `OrderService`,
   `PaintingRepository`, `FfmpegClient`, `PaintingMapper`, `OrderFactory`.
 
+## Tooling choices
+
+| Concern | Choice | Alternative | Why |
+|---|---|---|---|
+| DI | `injector` (current boilerplate) or explicit `build_container()` | `dependency-injector`, manual | Small graphs do not need a framework; keep one style per project |
+| CLI | **Click** | `typer` (typed args), `argparse` for trivial tools | Click is the house standard; Typer optional where type hints are wanted |
+| Models/validation | Pydantic v2 | dataclasses + manual validation | boundary validation only |
+| HTTP (clients) | `httpx` or `requests` | `aiohttp` if async | confined to `client/` |
+| DB (repository) | SQLAlchemy 2 + Alembic | `databases`, raw driver | entities = ORM rows |
+| Async tasks | Celery | arq / dramatiq | task = thin adapter |
+| Tests | pytest | — | + architecture test (checks/pytest) |
+| Lint/format | ruff | black + isort | single tool |
+| Types | mypy or pyright | — | strict on `namespace/` |
+| Boundaries | import-linter | — | layer contracts |
+| Size | radon, lizard | — | ratchet thresholds |
+| Duplication | jscpd | pylint `duplicate-code` | case 3 |
+| Dead code | vulture | — | case 4 |
+
 ## Checks to enable
 
 - `import-linter` (`.importlinter` in `checks/importlinter/`) with layers +

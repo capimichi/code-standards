@@ -89,6 +89,22 @@ plugin-name/
   calls it, not the admin.
 - `HST_Database` schema inside the main file's activation hook ✅.
 
+## Tooling choices
+
+| Concern | Choice | Alternative | Why |
+|---|---|---|---|
+| DI | one bootstrap factory in the main plugin file (`memi_services()`) | a small container class | WordPress has no container; the globals are its locator |
+| CLI | **WP-CLI** (`HST_CLI` pattern) | — | standard |
+| HTTP (clients) | `wp_remote_*` wrapped in `class-*-client.php` | Guzzle via Composer | use the WP API, keep it confined |
+| DB (repository) | `$wpdb` in `class-*-repository.php`; schema in `class-database.php` | — | no ORM in WP by default |
+| Settings | one `class-settings.php` reading options | — | config in one place |
+| Tests | PHPUnit + `wp-browser` (integration), Brain Monkey (hook unit tests) | — | — |
+| Lint | PHPCS + WordPress Coding Standards | — | `phpcs --standard=WordPress` |
+| Types/static analysis | PHPStan (`szepeviktor/phpstan-wordpress`) | — | level 5+ with baseline |
+| Boundaries | grep script (`checks/php/check-boundaries.sh`) | Deptrac | no Composer autoload in classic plugins |
+| Size | phpmd (`codesize`) | — | ratchet |
+| Duplication | jscpd | — | PHP blocks |
+
 ## Checks to enable
 
 - PHP_CodeSniffer with WordPress/PSR-12 and a custom sniff list;

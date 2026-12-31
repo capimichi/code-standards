@@ -37,6 +37,11 @@ lives in `checks/`; the document only explains the why.
 | [stacks/python.md](stacks/python.md) | Python translation |
 | [stacks/react.md](stacks/react.md) | React / TypeScript translation |
 | [stacks/wordpress.md](stacks/wordpress.md) | WordPress translation (hooks, plugins) |
+| [stacks/go.md](stacks/go.md) | Go translation (packages, consumer-side interfaces) |
+| [stacks/rust.md](stacks/rust.md) | Rust translation (modules, traits, Result) |
+| [stacks/node.md](stacks/node.md) | Node / TypeScript backend (NestJS, Express/Fastify) |
+| [stacks/php.md](stacks/php.md) | PHP (plain, Laravel, Symfony) |
+| [stacks/_template.md](stacks/_template.md) | Template and criteria for adding a new stack |
 | [checks/README.md](checks/README.md) | Automated checks and how to enable them |
 
 ## Document conventions
