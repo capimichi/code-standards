@@ -102,7 +102,10 @@ class DatabaseManager:
   `__main__`.
 - Publishing: the queue manager (`manager/job_queue_manager.py`) receives the
   app and calls `send_task(name, args=..., kwargs=..., queue=..., countdown=...,
-  retry=False)` with `name` and `queue` from `task_names.py`. It does not import
+  retry=False, ignore_result=True)` with `name` and `queue` from `task_names.py`.
+  `ignore_result=True`: fire-and-forget jobs need no backend entry, and the
+  Redis backend would otherwise attach a result consumer (extra connection and
+  a retry loop that hangs for seconds when Redis is down). It does not import
   task modules and does not use `.delay()` / `.apply_async()`. Wrap only
   transport errors (`kombu.exceptions.OperationalError`, `TimeoutError`,
   `ConnectionError`) in `JobQueueError`.

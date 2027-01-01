@@ -86,3 +86,5 @@ source_modules =
     namespace.task
 forbidden_modules =
     namespace.task
+ignore_imports =
+    namespace.task.* -> namespace.task.abstract_task

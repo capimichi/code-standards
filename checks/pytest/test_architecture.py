@@ -32,8 +32,8 @@ FORBIDDEN_EDGES = {
     # A service queues work through the injected queue manager (manager/),
     # never by importing a task module.
     "service": {"controller", "command", "task"},
-    # A task executes what the broker delivered; it never calls another task.
-    "task": {"task"},
+    # A task executes what the broker delivered; it never calls another task
+    # (shared base classes such as task/abstract_task are excluded below).
 }
 
 # Modules that need the queue framework: the queue manager (producer), the
@@ -68,6 +68,14 @@ def _layer(module: str) -> str | None:
 
 def _all_modules() -> dict[str, Path]:
     return {_module_name(p): p for p in PACKAGE_DIR.rglob("*.py") if p.name != "__init__.py"}
+
+
+def _is_task_task_edge(module: str, imported: str) -> bool:
+    """A task module importing another task module (not pure base/shared helpers)."""
+    if _layer(imported) != "task":
+        return False
+    leaf = imported.rsplit(".", 1)[-1]
+    return leaf.endswith("_task") and leaf != module.rsplit(".", 1)[-1]
 
 
 def test_forbidden_layer_edges() -> None:

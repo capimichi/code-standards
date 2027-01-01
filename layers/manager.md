@@ -32,7 +32,7 @@ same methods.
 |---|---|
 | Configuration | Receives the queue client (the configured framework app) from the composition root; never builds it, never reads env |
 | Methods | Mechanical operations by intent: `enqueue_download(cache_key)`, `enqueue_fetch_media(...)`, `inspect_tasks()`. Each method knows the task name and queue; they live in a constants module outside `task/` shared with the task wrappers |
-| Publishing | By name on the queue client (`send_task(name, args=..., kwargs=..., queue=..., countdown=..., retry=False)`), never by importing a task module. Explicit queue argument; no publish retry; short connection timeouts |
+| Publishing | By name on the queue client (`send_task(name, args=..., kwargs=..., queue=..., countdown=..., retry=False, ignore_result=True)` for fire-and-forget jobs), never by importing a task module. Explicit queue argument; no publish retry; short connection timeouts |
 | Decisions | None: whether to enqueue, and which fallback on failure, belong to the service. The manager only reports success or raises |
 | Errors | Wrap **only** broker/transport/timeout failures (`OperationalError`, `TimeoutError`, connection errors) in `JobQueueError`. Let programming errors (`TypeError`, `KeyError`) propagate: they are bugs, not an unavailable queue |
 | Inspection | `inspect_tasks(timeout)` returns normalized dicts (`{"active": {}, "reserved": {}, "scheduled": {}}`): each call can return `None` when no worker answers, and every call is a separate broadcast that waits up to `timeout`, so give up on the first transport error. Call it from a sync context (a `def` route runs in the threadpool), not inline in `async def` |
@@ -51,7 +51,7 @@ class JobQueueManager:
         try:
             result = self._app.send_task(
                 name, args=list(args), kwargs=kwargs or {},
-                queue=queue, countdown=countdown, retry=False,
+                queue=queue, countdown=countdown, retry=False, ignore_result=True,
             )
         except TRANSPORT_ERRORS as exc:          # kombu OperationalError, TimeoutError, ...
             raise JobQueueError(f"cannot publish {name}") from exc
