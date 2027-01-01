@@ -41,6 +41,21 @@ No hosted CI is assumed. Checks run locally in three stages:
 Any external runner (GitLab CI, Jenkins, a server cron) can call the same full
 run command; nothing in the checks depends on GitHub Actions.
 
+## Agent instructions (AGENTS.md / CLAUDE.md)
+
+The "Code standards" section written in the repo points to this standard and to
+the local checks, so every agent (Claude Code, opencode, commandmate) finds
+them. Claude Code loads `CLAUDE.md` automatically but not `AGENTS.md`: if the
+repo has no `CLAUDE.md`, create it as a pointer to `AGENTS.md` — do not copy
+the rules:
+
+```markdown
+@AGENTS.md
+```
+
+One line is enough (Claude Code imports the file). If the repo has neither,
+put the "Code standards" section in `AGENTS.md` and add this pointer.
+
 ## Tools
 
 | Tool | Install |
