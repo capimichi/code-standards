@@ -11,7 +11,7 @@ format**. Zero business logic, zero repository/client/transaction calls.
 | Responsibility | Transport HTTP only: validate the request model, map input → domain input, call one service method, map entity/result → response model |
 | Dependencies | The service only (plus mappers). One service per route |
 | Grouping | One controller per domain area, exposing its routes; split when it grows |
-| Never inside | Business rules, repository, client, transactions, SQL, `task.delay()` |
+| Never inside | Business rules, repository, client, transactions, SQL, `task.delay()` / `.apply_async()` / `.send_task()` |
 | Output | Its own `XResponse` model, built with a mapper — never the service's type if that type is a domain model meant for other callers |
 
 ```python
@@ -67,18 +67,60 @@ def example_task(title: str | None = None) -> dict:
 
 ## Who starts a background task
 
-The **service** schedules the task, not the controller (constitution rule 2).
-Two variants:
+The **service** decides that a job must be queued, not the controller
+(constitution rule 2). The service never knows the queue framework and never
+imports a task module: it asks a **queue manager** (`JobQueueManager` or the
+equivalent name in the stack), an injected infrastructure manager built by the
+composition root. The manager owns the framework client, the task names and
+the queue names; it publishes by name. The whole flow:
 
-- the controller calls `service.schedule_publish(input)` which enqueues
-  `publish_task.delay(...)`;
-- or the controller calls `service.publish(input)` and the service decides,
-  from its rules, whether it is cheap enough to run inline or to enqueue.
+```
+service ──▶ queue manager ──▶ broker ──▶ worker ──▶ task ──▶ service
+             (producer side)      (async boundary)  (executor side)
+```
 
-Either way the controller never touches `.delay()`. In Python the service
-therefore imports the task module (inside the method, to avoid import cycles)
-to call `.delay()` / `.apply_async()`; that outbound import is expected and is
-not a backward layer dependency. The service never calls the task's `run()`.
+- The broker is an asynchronous boundary: `service → queue manager` is an
+  outbound call to an external system, not a call to the task entry point.
+  There is no `service ↔ task` loop.
+- The task is the entry point of the worker process only: it runs a job the
+  broker delivered. It is never invoked by the service and it never enqueues
+  or calls another task (no `task → task`, no `.delay()` / `.apply_async()` /
+  `.send_task()` inside `task/`). A job that chains another job delegates to
+  a public method of a service, which asks the queue manager like any other
+  caller.
+- The queue manager holds no domain rules: it does not decide *whether* to
+  enqueue (the service does) and it does not know domain entities. Its
+  operations are mechanical: enqueue a named task on a named queue with
+  arguments and an optional countdown, inspect active/reserved/scheduled
+  tasks. It is a concrete injected class acting as an implicit port — no
+  `Protocol`/`ABC` until a second implementation exists (rule 10); test fakes
+  do not need one.
+- Task names and queue names are a contract in a module of constants **outside**
+  `task/` (e.g. `task_names.py`), shared by the task wrappers (worker side)
+  and the queue manager (producer side). `task/__init__.py` stays empty, so
+  importing the constants never imports a task module or the framework.
+- Error boundary: the manager wraps only broker/transport/timeout failures in
+  its own exception (`JobQueueError`); programming errors (`TypeError`,
+  `KeyError` from a wrong call) propagate. The service catches `JobQueueError`
+  and applies its fallback (log, run inline, mark as failed).
+- Publishing must not stall the caller: no publish retry (`task_publish_retry =
+  False`, `retry=False` on the send call), short connection timeouts, and on an
+  async event loop a blocking send runs in the threadpool (a sync route or
+  `run_in_threadpool`), never inline in `async def`.
+- Only the queue manager (producer) and the tasks (worker) import the queue
+  framework. `service/` never imports `celery`/`kombu` (or the stack
+  equivalent) and never imports `task/`.
+
+The controller still never enqueues: it either calls a service method that
+queues (e.g. `service.schedule_publish(input)`) or a service method that
+decides, from its rules, whether to run inline or to enqueue.
+
+When **one fact has several independent reactions** (or spans bounded
+contexts), the service may instead emit a domain event through an injected
+event dispatcher and each listener calls the queue manager. That is the
+evolution of this rule, not its default: do not build a dispatcher for a
+single reaction (rule 10). Periodic tasks (beat/cron) are declared in the
+scheduler configuration and never triggered by a service.
 
 ## Known violations & context (reference repos)
 
@@ -92,8 +134,9 @@ not a backward layer dependency. The service never calls the task's `run()`.
   duplicates `ExampleTask.task_name` (`namespace.task.example_task` hardcoded
   twice). Keep one constant.
 - **boilerplate** — `worker.py:405`: `include=["namespace.task.example_task"]`
-  lists task modules by hand; a registry list in `task/__init__.py` would
-  keep it in one place.
+  lists task modules by hand; keep it as an explicit tuple in the container
+  (task names and queues live in `task_names.py`, `task/__init__.py` stays
+  empty).
 - **boilerplate** — `namespace/api.py` `health_check` and `root` are technical
   endpoints, allowed without service.
 - **boilerplate** — `command/example_command.py`: thin, correct.
@@ -116,4 +159,9 @@ not a backward layer dependency. The service never calls the task's `run()`.
 - [ ] Does it call more than one service method?
 - [ ] Does it map the response into its own type (controller) / format (CLI) /
       dict (task)?
-- [ ] Does any entry point call `.delay()` directly? (must not)
+- [ ] Does any entry point call `.delay()` / `.apply_async()` / `.send_task()`
+      directly? (must not)
+- [ ] Does any service import a `task/` module or the queue framework instead
+      of using the injected queue manager? (must not)
+- [ ] Does any task call or enqueue another task? (must not: delegate to a
+      service method)

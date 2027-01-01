@@ -39,16 +39,21 @@ namespace/
 
   | Module | May import |
   |---|---|
-  | `controller`, `command`, `task` | `service`, `model`, `mapper`; `task` also `container` inside the wrapper (separate process) |
-  | `service` | `repository`, `client`, `mapper`, `factory`, `generator`, `manager`, `entity`, `model`, `helper`, `config`, `task` (only to enqueue: `.delay()` / `.apply_async()`, never `run()`) |
+  | `controller`, `command`, `task` | `service`, `model`, `mapper`; `task` also `container` inside the wrapper (separate process) and the task-name constants |
+  | `service` | `repository`, `client`, `mapper`, `factory`, `generator`, `manager`, `entity`, `model`, `helper`, `config` — **never** `task`, never `celery`/`kombu` |
   | `repository` | `entity`, `manager` (DatabaseManager), `helper` |
   | `client` | `model/client`, `helper`, `config` |
   | `mapper` | `entity`, `model`, `helper`, `mapper` |
   | `factory`, `generator`, `helper` | `entity`, `model`, `helper` (generator: no I/O) |
-  | `container` | everything (composition root) |
+  | `manager` (queue) | `task_names` constants only — never the `task/` modules, never the container |
+  | `task_names.py` | nothing (pure constants) |
+  | `container` | everything (composition root), including `celery` and the `task/` modules for `include` |
 
-  Forbidden in particular: `service → controller`; `repository → client`;
-  `mapper → repository | client`; `client → entity`.
+  Forbidden in particular: `service → controller | command | task`;
+  `task → task`; `repository → client`; `mapper → repository | client`;
+  `client → entity`. `task/__init__.py` stays empty: importing
+  `from namespace.task_names import ...` must never execute task code or
+  import the queue framework outside the worker.
 
 ### Models, config and Pydantic
 
@@ -82,6 +87,51 @@ class DatabaseManager:
   and let the controller call them (`def` endpoint, FastAPI runs it in a
   threadpool). Do not mix `asyncio` with sync drivers inside services.
 - Celery tasks are sync by nature; do not await in tasks.
+
+### Background tasks (Celery)
+
+- The Celery app is built **once** in the container from `CeleryConfig`
+  (Pydantic: broker, result backend, timezone, task time limits,
+  `visibility_timeout`, socket/connection timeouts; validate
+  `visibility_timeout >= task_time_limit`) and made the default app with
+  `celery_app.set_default()`. Every process (API, worker, beat) obtains it
+  from the container; no other module reads `CELERY_*` env vars or builds a
+  `Celery` instance. `worker.py` / `beat.py` stay thin: `celery_app =
+  DefaultContainer.getInstance().get(Celery)` at module level (so `celery -A
+  package.worker` keeps working), `worker_main` / `Beat(...).run()` in
+  `__main__`.
+- Publishing: the queue manager (`manager/job_queue_manager.py`) receives the
+  app and calls `send_task(name, args=..., kwargs=..., queue=..., countdown=...,
+  retry=False)` with `name` and `queue` from `task_names.py`. It does not import
+  task modules and does not use `.delay()` / `.apply_async()`. Wrap only
+  transport errors (`kombu.exceptions.OperationalError`, `TimeoutError`,
+  `ConnectionError`) in `JobQueueError`.
+- Do not stall request handlers on the broker: `task_publish_retry = False`,
+  `retry=False` on `send_task`, short `broker_connection_timeout`,
+  `broker_connection_retry` off / `broker_connection_max_retries` bounded,
+  `socket_connect_timeout` short and `socket_timeout` of a few seconds (it is
+  shared with the worker consumer: too low causes reconnects; if needed,
+  re-enable connection retry for worker/beat only). `visibility_timeout` goes
+  inside `broker_transport_options`. Set short timeouts for the Redis result
+  backend too. In `async def` routes, a synchronous publish must run in the
+  threadpool: make the route `def` when it has no real `await`, otherwise
+  `run_in_threadpool` / `asyncio.to_thread`.
+- Inspection (`inspect_tasks`): `control.inspect(timeout).active() /
+  .reserved() / .scheduled()` are three separate broadcasts that each wait up
+  to `timeout` (worst case 3 × timeout) and may return `None` when no worker
+  answers. Normalize `None` to `{}`, stop at the first transport error, and do
+  not call it inline from `async def`.
+- `task_names.py` (outside `task/`) is the single contract: task name
+  constants, queue constants, one `TASK_QUEUE: dict[str, str]` name→queue map
+  used by the queue manager and to build `conf.task_routes`; the `include`
+  list stays an explicit tuple of modules in the container. Contract test:
+  after the included task modules are loaded, every name in `TASK_QUEUE` is
+  in `celery_app.tasks`, and every queue in the map is consumed by the
+  worker's `-Q` list. Task wrappers declare their task name with the same
+  constant; they never enqueue other tasks (delegate to a service method).
+- Logging hooks (`after_setup_logger` etc.): connect them once per process
+  with a fixed `dispatch_uid` and take paths from the container config, not
+  `os.environ`; connect them only where the signal fires (worker).
 
 ### Errors
 
@@ -126,7 +176,7 @@ class DatabaseManager:
 - `service/example_service.py` returns `ExampleModel` (API model): introduce
   `ExampleResponse` in `model/api/`.
 - `controller/example_controller.py` calls `example_task.delay()`: move the
-  scheduling into `ExampleService`.
+  scheduling into `ExampleService`, which asks the injected `JobQueueManager`.
 - `orchestrator/`, `entity/`, `enum/`, `factory/`, `generator/`, `prompt/`
   hold only examples: remove when starting a real project unless they get a
   real member (constitution rule 10).

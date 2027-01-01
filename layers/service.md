@@ -19,10 +19,10 @@ method of the service.
 | Private steps | Helpers of the same service (`_create`, `_generate_variants`, `_notify_published`). A private step alone is not a use case unless it makes sense on its own (`regenerate_images(painting_id)` can be public) |
 | Shared step | If a step serves another service or entity, extract it into an injected collaborator (`ImageService`), do not make the step public "to reuse it" |
 | Dependencies | Repository, client, mapper, factory, generator, manager, collaborators via constructor DI. Collaborators allowed if the injection graph is **acyclic** |
-| Who calls it | Controller, command, task, UI (React). Never entities, mappers, factories, other entry points. It may import a task module to enqueue it (`.delay()` / `.apply_async()`), never to call `run()` |
+| Who calls it | Controller, command, task, UI (React). Never entities, mappers, factories, other entry points. It never imports a task module or the queue framework: to queue work it calls the injected queue manager (`JobQueueManager`) |
 | Return | Entity, or a domain result model when the output needs more than the entity. Never the response model of a specific caller |
 | Transactions | The service owns them via `DatabaseManager.transaction()` (see repository.md) |
-| Never inside | FastAPI/Click/React/HTTP details, SQL, formatting for the UI, env reads (injected via config) |
+| Never inside | FastAPI/Click/React/HTTP details, SQL, formatting for the UI, env reads (injected via config), `celery`/`kombu` or any `task/` import |
 | Dependencies growing | A service with 7–8 injected dependencies or > ~300 lines signals extraction: move collaborators out |
 | Facade services | A service that only forwards (no rules) is allowed as a facade, but everyone must go through it; nobody calls the underlying client/repo directly |
 
@@ -56,6 +56,39 @@ class PaintingService:
         return painting
 
     def _create(self, data: PaintingInput) -> Painting: ...   # step
+```
+
+✅ Service that queues work through the injected queue manager:
+
+```python
+# service/download_queue_service.py
+class DownloadQueueService:
+    def __init__(self, cache_manager: CacheManager, job_queue: JobQueueManager):
+        self.cache_manager = cache_manager
+        self.job_queue = job_queue
+
+    async def enqueue_download(self, cache_key: str) -> bool:
+        if not await self.cache_manager.enqueue_download(cache_key):
+            return False
+        try:
+            self.job_queue.enqueue_download(cache_key)   # the manager knows the task name and queue
+        except JobQueueError:
+            self.logger.warning("queue unavailable, download stays queued in the db", extra={"cache_key": cache_key})
+        return True
+```
+
+❌ Service importing the task module to enqueue it (the loop
+`service → task → service` comes back, and the task module gets loaded in
+the API process):
+
+```python
+# service/download_queue_service.py — WRONG
+async def enqueue_download(self, cache_key: str) -> bool:
+    if not await self.cache_manager.enqueue_download(cache_key):
+        return False
+    from namespace.task.download_task import download_task   # WRONG: producer imports the worker entry point
+    download_task.apply_async(args=[cache_key], queue="downloads")
+    return True
 ```
 
 ✅ Facade service (no logic, but everyone uses it):

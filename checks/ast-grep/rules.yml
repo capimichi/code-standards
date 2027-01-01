@@ -119,6 +119,61 @@ files:
   - "namespace/client/**/*.py"
   - "namespace/mapper/**/*.py"
 
+---
+id: queue-framework-outside-allowed-modules
+language: python
+severity: error
+message: >
+  celery/kombu only in manager/ (queue manager), task/, container/ and the
+  worker/beat process roots. Services queue work through the injected
+  JobQueueManager.
+rule:
+  any:
+    - pattern: import celery
+    - pattern: from celery import $$$REST
+    - pattern: import kombu
+    - pattern: from kombu import $$$REST
+files:
+  - "namespace/**/*.py"
+ignores:
+  - "namespace/task/**"
+  - "namespace/manager/**"
+  - "namespace/container/**"
+  - "namespace/worker.py"
+  - "namespace/beat.py"
+
+---
+id: direct-task-send
+language: python
+severity: error
+message: >
+  Publishing belongs to the queue manager (manager/) via send_task. Never call
+  .delay() / .apply_async() / .send_task() from services, entry points or tasks;
+  a task that chains another job delegates to a service method.
+rule:
+  any:
+    - pattern: $X.delay($$$ARGS)
+    - pattern: $X.apply_async($$$ARGS)
+files:
+  - "namespace/**/*.py"
+ignores:
+  - "namespace/manager/**"
+  - "namespace/container/**"
+
+---
+id: send-task-outside-queue-manager
+language: python
+severity: error
+message: >
+  send_task is allowed only in the queue manager (manager/).
+rule:
+  pattern: $X.send_task($$$ARGS)
+files:
+  - "namespace/**/*.py"
+ignores:
+  - "namespace/manager/**"
+  - "namespace/container/**"
+
 # ---------------------------------------------------------------------------
 # PHP (WordPress)
 # ---------------------------------------------------------------------------

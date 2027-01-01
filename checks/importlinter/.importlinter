@@ -65,8 +65,8 @@ forbidden_modules =
     namespace.manager
 
 # No backward calls from the domain to the entry points.
-# namespace.task is deliberately absent: a service imports the task module to
-# enqueue it (.delay() / .apply_async()); the task then calls the service.
+# A service never imports a task module to enqueue work: it asks the injected
+# queue manager (manager/), which publishes by task name.
 [importlinter:contract:no-back-calls]
 name = Service does not import entry points
 type = forbidden
@@ -75,3 +75,14 @@ source_modules =
 forbidden_modules =
     namespace.controller
     namespace.command
+    namespace.task
+
+# Tasks only execute work delivered by the broker: one task never enqueues or
+# calls another task; it delegates to a service method.
+[importlinter:contract:no-task-to-task]
+name = Task does not import other tasks
+type = forbidden
+source_modules =
+    namespace.task
+forbidden_modules =
+    namespace.task

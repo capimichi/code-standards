@@ -30,6 +30,17 @@ A `pydantic-settings` `BaseSettings` subclass is fine too, provided it is
 instantiated only in the composition root: it declares the env variable names
 and validates them at startup, and nobody else reads env.
 
+Framework clients are built in the root too, once, from that config. In
+Python the Celery app is the example: the root builds `Celery(...)` from
+`CeleryConfig` (broker, backend, timezone, time limits, socket timeouts,
+`visibility_timeout` inside `broker_transport_options`) and calls
+`set_default()` so every process shares the same configured app: the API
+publishes with `send_task`, worker and beat start from it, and `@shared_task`
+proxies bind to it. No module other than the container reads `CELERY_*` env
+variables or constructs a `Celery` instance. (Send/publish timeouts and no
+publish retry protect request handlers; keep the socket timeout above the
+Kombu polling interval because the worker consumer shares it.)
+
 ## Composition root
 
 | Rule | Value |

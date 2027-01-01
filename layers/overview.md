@@ -27,7 +27,8 @@ entry         controller/   command/   task/   (UI: pages/, components/ + querie
 | `generator/` | derived values/content (token, sitemap, texts) | services only, another generator | none (pure) | I/O |
 | `helper/` | generic pure functions, no domain knowledge | everyone | — | state, I/O |
 | `service/` | per domain; public = use cases, private = steps | controller, command, task, UI | repo, client, mapper, factory, generator, collaborators (acyclic) | FastAPI/Click/React |
-| `manager/` | infrastructure (Db, Cache, Asset), no domain | service, repo, entry point (technical things) | config | domain rules |
+| `manager/` | infrastructure (Db, Cache, Asset, JobQueue), no domain | service, repo, entry point (technical things) | config | domain rules |
+| `task_names.py` (Python) | constants: task names, queue names, name→queue map | queue manager, task wrappers, container | — | logic, imports of `task/` |
 | `controller/` | validate → map → one service → map response | router | the service | logic, repo, client |
 | `command/`, `task/` | thin entry points like the controller | runner / Celery | the service | logic, repo |
 | `config/` | typed config object per area (Pydantic in Python), populated by the composition root | container | — | scattered env reads |
@@ -38,6 +39,9 @@ entry         controller/   command/   task/   (UI: pages/, components/ + querie
 - `controller/command/task` → **one** public method of a service → response
   mapped by the entry point.
 - service → repository, client, mapper, factory, generator, manager.
+- Background jobs triggered by the domain: service → queue manager (publishes
+  by task name) → broker → worker → task (entry point) → service. The service
+  never imports `task/` or the queue framework.
 - repository → `DatabaseManager`.
 - No backward calls (service → controller never; mapper → repository never).
 - No cycles between domain services.

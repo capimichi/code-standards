@@ -20,6 +20,52 @@ Examples: `DatabaseManager`, `CacheManager`, `AssetManager`.
 | Never inside | Business rules, domain entities decisions, HTTP clients |
 | Boundary | The moment a manager contains a rule ("if the file exists do not overwrite", "cache expires based on the user plan"), that rule moves to the service: the manager keeps the mechanical operation |
 
+## JobQueueManager
+
+The queue manager is the infrastructure adapter between the services and the
+background queue (Celery in Python, a queue client elsewhere). It is a
+concrete injected class acting as an implicit port: no `Protocol`/`ABC` until
+a second real implementation exists (rule 10); test fakes just implement the
+same methods.
+
+| Rule | Value |
+|---|---|
+| Configuration | Receives the queue client (the configured framework app) from the composition root; never builds it, never reads env |
+| Methods | Mechanical operations by intent: `enqueue_download(cache_key)`, `enqueue_fetch_media(...)`, `inspect_tasks()`. Each method knows the task name and queue; they live in a constants module outside `task/` shared with the task wrappers |
+| Publishing | By name on the queue client (`send_task(name, args=..., kwargs=..., queue=..., countdown=..., retry=False)`), never by importing a task module. Explicit queue argument; no publish retry; short connection timeouts |
+| Decisions | None: whether to enqueue, and which fallback on failure, belong to the service. The manager only reports success or raises |
+| Errors | Wrap **only** broker/transport/timeout failures (`OperationalError`, `TimeoutError`, connection errors) in `JobQueueError`. Let programming errors (`TypeError`, `KeyError`) propagate: they are bugs, not an unavailable queue |
+| Inspection | `inspect_tasks(timeout)` returns normalized dicts (`{"active": {}, "reserved": {}, "scheduled": {}}`): each call can return `None` when no worker answers, and every call is a separate broadcast that waits up to `timeout`, so give up on the first transport error. Call it from a sync context (a `def` route runs in the threadpool), not inline in `async def` |
+
+```python
+# manager/job_queue_manager.py
+class JobQueueError(Exception):
+    pass
+
+class JobQueueManager:
+    def __init__(self, celery_app):
+        self._app = celery_app
+
+    def _enqueue(self, name: str, args=(), kwargs=None, countdown=None) -> str | None:
+        queue = TASK_QUEUE[name]
+        try:
+            result = self._app.send_task(
+                name, args=list(args), kwargs=kwargs or {},
+                queue=queue, countdown=countdown, retry=False,
+            )
+        except TRANSPORT_ERRORS as exc:          # kombu OperationalError, TimeoutError, ...
+            raise JobQueueError(f"cannot publish {name}") from exc
+        return result.id
+
+    def enqueue_download(self, cache_key: str) -> None:
+        self._enqueue(DOWNLOAD_MEDIA_TASK, args=[cache_key])
+```
+
+The app itself (broker URL, serializers, timeouts, routes, `set_default()`)
+is built once in the composition root from a typed config object
+(`CeleryConfig`), see `config-container.md`. The manager and the task
+wrappers are the only layers that import the queue framework.
+
 ## DatabaseManager
 
 The central nucleus for persistence. Owns the connection/session, exposes

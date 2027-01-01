@@ -29,10 +29,18 @@ FORBIDDEN_EDGES = {
     "factory": {"repository", "client", "manager", "service"},
     "generator": {"repository", "client", "manager", "service"},
     "helper": {"repository", "client", "manager", "service"},
-    # service -> task is allowed: the service imports the task module to
-    # enqueue it (.delay() / .apply_async()), as entrypoints.md requires.
-    "service": {"controller", "command"},
+    # A service queues work through the injected queue manager (manager/),
+    # never by importing a task module.
+    "service": {"controller", "command", "task"},
+    # A task executes what the broker delivered; it never calls another task.
+    "task": {"task"},
 }
+
+# Modules that need the queue framework: the queue manager (producer), the
+# tasks and the process roots (worker/beat) plus the composition root.
+QUEUE_FRAMEWORK = ("celery", "kombu")
+QUEUE_FRAMEWORK_ALLOWED = {"task", "manager", "container"}
+QUEUE_FRAMEWORK_ALLOWED_MODULES = {"worker", "beat"}
 
 
 def _module_name(path: Path) -> str:
@@ -114,6 +122,39 @@ def test_no_import_cycles_between_services() -> None:
     for node in graph:
         dfs(node)
     assert not cycles, "Service import cycles:\n" + "\n".join(cycles)
+
+
+def test_queue_framework_only_in_queue_manager_tasks_and_roots() -> None:
+    """celery/kombu allowed only in manager/ (queue manager), task/, the
+    composition root and the worker/beat process roots; never in service/."""
+    violations: list[str] = []
+    for module, path in _all_modules().items():
+        parts = module.split(".")
+        layer = parts[1] if len(parts) >= 2 and parts[0] == ROOT_PACKAGE else None
+        allowed = layer in QUEUE_FRAMEWORK_ALLOWED or (
+            len(parts) == 2 and layer in QUEUE_FRAMEWORK_ALLOWED_MODULES
+        )
+        if allowed:
+            continue
+        for imported in _imports(path):
+            if imported.split(".")[0] in QUEUE_FRAMEWORK:
+                violations.append(f"{module} -> {imported}")
+    assert not violations, "Queue framework imports outside allowed modules:\n" + "\n".join(
+        sorted(violations)
+    )
+
+
+def test_task_package_init_stays_empty() -> None:
+    """Importing task-name constants must never run task code (separate process)."""
+    init = PACKAGE_DIR / "task" / "__init__.py"
+    if not init.exists():
+        return
+    tree = ast.parse(init.read_text(encoding="utf-8"))
+    body = [
+        node for node in tree.body
+        if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))
+    ]
+    assert not body, "task/__init__.py must stay empty (only an optional docstring)"
 
 
 def test_no_env_reads_outside_container() -> None:

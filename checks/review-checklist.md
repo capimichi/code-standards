@@ -11,7 +11,14 @@ line for each finding.
       client, mapper, factory)?
 - [ ] Does the service return a model shaped for one caller (response model)?
 - [ ] Does the entity carry behaviour?
-- [ ] Does any entry point call `.delay()` / enqueue tasks directly?
+- [ ] Does any entry point call `.delay()` / `.apply_async()` / `.send_task()`
+      directly? (must not)
+- [ ] Does any service import a `task/` module or `celery`/`kombu` instead of
+      using the injected queue manager (`JobQueueManager`)? (must not)
+- [ ] Does any task call or enqueue another task instead of delegating to a
+      service method? (must not)
+- [ ] Does the queue manager make domain decisions or wrap programming errors
+      in `JobQueueError`? (must not: only transport/timeout failures)
 
 ## Service design (rules 5, 9)
 
